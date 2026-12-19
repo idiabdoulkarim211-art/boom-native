@@ -17,7 +17,7 @@ jobs:
       - run: npx expo prebuild --platform android --no-install --clean && sed -i '/disable/d' android/gradle.properties
       - name: Build
         working-directory: android
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleDebug -Pandroid.disableAutomaticComponentCreation=false
       - uses: actions/upload-artifact@v4
         with:
           name: boom-apk
