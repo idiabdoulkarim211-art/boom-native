@@ -17,7 +17,7 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Prebuild Android
-        run: npx expo prebuild --platform android --no-install --clean && sed -i '/disableAutomaticComponentCreation/d' android/gradle.properties
+        run: npx expo prebuild --platform android --no-install --clean && sed -i '/disableAutomaticComponentCreation/d' android/gradle.properties  && sed -i 's/gradle-[0-9.]*-bin.zip/gradle-8.8-bin.zip/' android/gradle/wrapper/gradle-wrapper.properties && sed -i 's/com.android.tools.build:gradle:[0-9.]*/com.android.tools.build:gradle:8.3.2/' android/build.gradle
       - name: Build APK
         working-directory: android
         run: ./gradlew assembleDebug
