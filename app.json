@@ -8,7 +8,7 @@
     "userInterfaceStyle": "dark",
     "splash": {
       "backgroundColor": "#0a0a0a"
-    },
+    },"icon": "./IMG-20261222-WA4077.jpg",
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.boom.app"
