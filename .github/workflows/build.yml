@@ -20,4 +20,8 @@ jobs:
         run: npx expo prebuild --platform android --no-install --clean && sed -i '/disableAutomaticComponentCreation/d' android/gradle.properties  && sed -i 's/gradle-[0-9.]*-bin.zip/gradle-8.8-bin.zip/' android/gradle/wrapper/gradle-wrapper.properties && sed -i 's/com.android.tools.build:gradle:[0-9.]*/com.android.tools.build:gradle:8.3.2/' android/build.gradle  && sed -i 's/from components.release/\/\/ from components.release/' node_modules/expo-modules-core/android/ExpoModulesCorePlugin.gradle && sed -i 's/from(components.release)/\/\/ from(components.release)/' node_modules/expo-modules-core/android/ExpoModulesCorePlugin.gradle
       - name: Build APK
         working-directory: android
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleDebug     - name: Upload APK
+      uses: actions/upload-artifact@v4
+      with:
+        name: app-debug-apk
+        path: android/app/build/outputs/apk/debug/app-debug.apk
