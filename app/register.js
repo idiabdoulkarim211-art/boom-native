@@ -69,3 +69,11 @@ const styles = StyleSheet.create({
   btnT: { color: "#fff", fontWeight: "700", fontSize: 16 },
   link: { color: colors.muted, textAlign: "center", marginTop: 20 },
 });
+
+export function ErrorBoundary({ error }) {
+  return (
+    <View style={{ flex: 1, justifyContent: "center", padding: 20, backgroundColor: "#000" }}>
+      <Text style={{ color: "red", fontSize: 16 }}>{error.message}</Text>
+    </View>
+  );
+}
