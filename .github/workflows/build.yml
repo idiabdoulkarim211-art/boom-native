@@ -23,7 +23,8 @@ jobs:
       - name: Install dependencies
         run: |
           npm install --legacy-peer-deps
-          npx expo install expo-linking expo-constants react-native-gesture-handler react-native-reanimated --fix || true
+          npm install query-string --legacy-peer-deps
+          npx expo install --fix || true
 
       - name: Ensure metro config
         run: |
@@ -34,27 +35,23 @@ jobs:
       - name: Prebuild Android
         run: npx expo prebuild --platform android --clean
 
-      - name: Create assets folder
-        run: mkdir -p android/app/src/main/assets
-
-      - name: Bundle JavaScript
+      - name: Force debug signing on release
         run: |
-          npx react-native bundle \
-            --platform android \
-            --dev false \
-            --entry-file node_modules/expo-router/entry.js \
-            --bundle-output android/app/src/main/assets/index.android.bundle \
-            --assets-dest android/app/src/main/res \
-            --reset-cache
+          if [ -f android/app/build.gradle ]; then
+            sed -i 's/signingConfig signingConfigs.release/signingConfig signingConfigs.debug/g' android/app/build.gradle || true
+          fi
 
-      - name: Build APK
+      - name: Build release APK (JS auto-bundled)
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleRelease --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: boom-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
