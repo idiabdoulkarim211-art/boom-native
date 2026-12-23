@@ -10,22 +10,34 @@ export default function Index() {
   const [logged, setLogged] = useState(false);
 
   useEffect(() => {
-    AsyncStorage.getItem("boom-logged").then((v) => {
-      setLogged(v === "true");
-      setReady(true);
-      if (v === "true") router.replace("/(tabs)");
-    });
+    (async () => {
+      try {
+        const v = await AsyncStorage.getItem("boom-logged");
+        if (v === "true") {
+          setLogged(true);
+          router.replace("/(tabs)");
+        }
+      } catch (_) {
+      } finally {
+        setReady(true);
+      }
+    })();
   }, []);
 
-  if (!ready) {
+  if (!ready || logged) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: "center", alignItems: "center" }}>
-        <ActivityIndicator color={colors.primary} size="large" />
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: "#0a0a0a",
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        <ActivityIndicator color="#ff6a00" size="large" />
       </View>
     );
   }
-
-  if (logged) return null;
 
   return (
     <LoginScreen
@@ -33,7 +45,9 @@ export default function Index() {
         setLogged(true);
         router.replace("/(tabs)");
       }}
-      onRegister={() => router.push("/register")}
+      onRegister={() => {
+        router.push("/register");
+      }}
     />
   );
 }
