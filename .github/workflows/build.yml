@@ -23,6 +23,12 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
+      - name: Ensure metro config
+        run: |
+          if [ ! -f metro.config.js ]; then
+            echo 'const { getDefaultConfig } = require("expo/metro-config"); module.exports = getDefaultConfig(__dirname);' > metro.config.js
+          fi
+
       - name: Prebuild Android
         run: npx expo prebuild --platform android --clean
 
@@ -38,12 +44,6 @@ jobs:
             --bundle-output android/app/src/main/assets/index.android.bundle \
             --assets-dest android/app/src/main/res \
             --reset-cache
-
-      - name: Use debug signing for release
-        run: |
-          if [ -f android/app/build.gradle ]; then
-            sed -i 's/signingConfig signingConfigs.release/signingConfig signingConfigs.debug/g' android/app/build.gradle || true
-          fi
 
       - name: Build APK
         working-directory: android
