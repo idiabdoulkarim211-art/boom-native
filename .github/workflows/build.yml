@@ -21,7 +21,9 @@ jobs:
           java-version: 17
 
       - name: Install dependencies
-        run: npm install --legacy-peer-deps
+        run: |
+          npm install --legacy-peer-deps
+          npx expo install expo-linking expo-constants react-native-gesture-handler react-native-reanimated --fix || true
 
       - name: Ensure metro config
         run: |
