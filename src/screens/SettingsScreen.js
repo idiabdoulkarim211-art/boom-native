@@ -4,7 +4,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../theme/colors";
-import { supabase } from "../lib/supabase";
 
 function Row({ label, value, onPress, danger }) {
   return (
@@ -23,19 +22,17 @@ export default function SettingsScreen() {
   const [push, setPush] = useState(true);
 
   const logout = async () => {
-    try { await supabase.auth.signOut(); } catch (_) {}
     await AsyncStorage.removeItem("boom-logged");
+    await AsyncStorage.removeItem("boom-user");
     router.replace("/");
   };
 
   return (
     <ScrollView style={styles.container}>
       <Text style={styles.title}>Paramètres</Text>
-
       <Text style={styles.section}>Compte</Text>
       <Row label="Modifier le profil" onPress={() => Alert.alert("Profil", "Écran modifier profil")} />
       <Row label="Mot de passe et sécurité" onPress={() => Alert.alert("Sécurité", "Bientôt")} />
-
       <Text style={styles.section}>Confidentialité</Text>
       <View style={styles.row}>
         <Text style={styles.label}>Compte privé</Text>
@@ -45,12 +42,10 @@ export default function SettingsScreen() {
         <Text style={styles.label}>Notifications push</Text>
         <Switch value={push} onValueChange={setPush} trackColor={{ true: colors.primary }} />
       </View>
-
       <Text style={styles.section}>À propos</Text>
       <Row label="Conditions d'utilisation" onPress={() => Alert.alert("Conditions", "Conditions BOOM — 2026")} />
       <Row label="Politique de confidentialité" onPress={() => Alert.alert("Confidentialité", "Politique BOOM — 2026")} />
       <Row label="Version" value="1.0.0" />
-
       <Row label="Se déconnecter" danger onPress={logout} />
       <View style={{ height: 40 }} />
     </ScrollView>
