@@ -1,5 +1,7 @@
 name: Build APK
 
+name: Build APK
+
 on:
   push:
     branches: [main, master]
@@ -27,6 +29,19 @@ jobs:
 
       - name: Prebuild Android
         run: npx expo prebuild --platform android --clean
+
+      - name: Create assets folder
+        run: mkdir -p android/app/src/main/assets
+
+      - name: Bundle JavaScript
+        run: |
+          npx react-native bundle \
+            --platform android \
+            --dev false \
+            --entry-file node_modules/expo-router/entry.js \
+            --bundle-output android/app/src/main/assets/index.android.bundle \
+            --assets-dest android/app/src/main/res \
+            --reset-cache
 
       - name: Build APK
         working-directory: android
