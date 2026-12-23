@@ -3,7 +3,6 @@ import {
   View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator,
 } from "react-native";
 import { colors } from "../theme/colors";
-import { supabase } from "../lib/supabase";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export default function LoginScreen({ onDone, onRegister }) {
@@ -19,18 +18,18 @@ export default function LoginScreen({ onDone, onRegister }) {
     setLoading(true);
     try {
       let mail = email.includes("@") ? email : email.replace(/\D/g, "") + "@boom.app";
-      const { error } = await supabase.auth.signInWithPassword({ email: mail, password });
-      if (error) {
-        // fallback local
-        const raw = await AsyncStorage.getItem("boom-users");
-        const users = raw ? JSON.parse(raw) : [];
-        const u = users.find((x) => (x.email === mail || x.username === email) && x.password === password);
-        if (!u) throw error;
+      const raw = await AsyncStorage.getItem("boom-users");
+      const users = raw ? JSON.parse(raw) : [];
+      const u = users.find((x) => (x.email === mail || x.username === email) && x.password === password);
+      if (!u) {
+        Alert.alert("Connexion", "Identifiants incorrects. Inscris-toi d'abord.");
+        return;
       }
       await AsyncStorage.setItem("boom-logged", "true");
+      await AsyncStorage.setItem("boom-user", JSON.stringify(u));
       onDone?.();
     } catch (e) {
-      Alert.alert("Connexion", e.message || "Identifiants incorrects");
+      Alert.alert("Connexion", "Identifiants incorrects");
     } finally {
       setLoading(false);
     }
