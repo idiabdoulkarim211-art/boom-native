@@ -1,8 +1,8 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
   ActivityIndicator, SafeAreaView, KeyboardAvoidingView,
-  Platform, ScrollView, FlatList,
+  Platform, ScrollView,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
@@ -13,7 +13,6 @@ export default function Index() {
   const [mode, setMode] = useState("login");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -38,7 +37,7 @@ export default function Index() {
       try {
         const v = await AsyncStorage.getItem("boom-logged");
         if (v === "true") {
-          router.replace("/(tabs)");
+          router.replace("/(tabs)/index");
           return;
         }
       } catch (_) {}
@@ -52,9 +51,9 @@ export default function Index() {
       if (user) await AsyncStorage.setItem("boom-user", JSON.stringify(user));
     } catch (_) {}
     try {
-      router.replace("/(tabs)");
+      router.replace("/(tabs)/index");
     } catch (_) {
-      try { router.push("/(tabs)"); } catch (_) {}
+      try { router.push("/(tabs)/index"); } catch (_) {}
     }
   };
 
@@ -151,9 +150,7 @@ export default function Index() {
           <Text style={styles.sub}>
             {mode === "login" ? "Connecte-toi pour continuer" : "Crée un compte"}
           </Text>
-
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
-
           <View style={styles.phoneRow}>
             <TouchableOpacity style={styles.codeBtn} onPress={() => setShowCodes(!showCodes)}>
               <Text style={styles.codeText}>{country.flag} {country.code} ▾</Text>
@@ -167,7 +164,6 @@ export default function Index() {
               onChangeText={(t) => { setPhone(t); setError(""); }}
             />
           </View>
-
           {showCodes && (
             <View style={styles.codeList}>
               <TextInput
@@ -195,7 +191,6 @@ export default function Index() {
               </ScrollView>
             </View>
           )}
-
           {mode === "register" && (
             <>
               <TextInput
@@ -215,7 +210,6 @@ export default function Index() {
               />
             </>
           )}
-
           <TextInput
             style={styles.input}
             placeholder="Mot de passe"
@@ -224,7 +218,6 @@ export default function Index() {
             value={password}
             onChangeText={(t) => { setPassword(t); setError(""); }}
           />
-
           <TouchableOpacity
             style={styles.btn}
             onPress={mode === "login" ? onLogin : onRegister}
@@ -236,7 +229,6 @@ export default function Index() {
               <Text style={styles.btnT}>{mode === "login" ? "Se connecter" : "S'inscrire"}</Text>
             )}
           </TouchableOpacity>
-
           <TouchableOpacity
             onPress={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}
             style={{ marginTop: 20 }}
