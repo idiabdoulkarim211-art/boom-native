@@ -1,111 +1,135 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  Alert,
-  ActivityIndicator,
-  SafeAreaView,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
+  View, Text, TextInput, TouchableOpacity, StyleSheet,
+  ActivityIndicator, SafeAreaView, KeyboardAvoidingView,
+  Platform, ScrollView, FlatList,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Redirect } from "expo-router";
+import { router } from "expo-router";
+import { COUNTRY_CODES } from "../src/data/countries";
 
 export default function Index() {
   const [ready, setReady] = useState(false);
-  const [goTabs, setGoTabs] = useState(false);
   const [mode, setMode] = useState("login");
   const [loading, setLoading] = useState(false);
-  const [email, setEmail] = useState("");
+  const [error, setError] = useState("");
+
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
+  const [country, setCountry] = useState(COUNTRY_CODES[0] || { code: "+225", flag: "🇨🇮", name: "CI" });
+  const [showCodes, setShowCodes] = useState(false);
+  const [searchCode, setSearchCode] = useState("");
+
+  const filteredCodes = useMemo(() => {
+    const q = searchCode.trim().toLowerCase();
+    if (!q) return COUNTRY_CODES;
+    return COUNTRY_CODES.filter(
+      (c) =>
+        c.code.includes(q) ||
+        c.name.toLowerCase().includes(q) ||
+        c.flag.includes(q)
+    );
+  }, [searchCode]);
 
   useEffect(() => {
     (async () => {
       try {
         const v = await AsyncStorage.getItem("boom-logged");
         if (v === "true") {
-          setGoTabs(true);
+          router.replace("/(tabs)");
+          return;
         }
-      } catch (e) {}
+      } catch (_) {}
       setReady(true);
     })();
   }, []);
 
-  const goApp = async () => {
-    await AsyncStorage.setItem("boom-logged", "true");
-    setGoTabs(true);
+  const enter = async (user) => {
+    try {
+      await AsyncStorage.setItem("boom-logged", "true");
+      if (user) await AsyncStorage.setItem("boom-user", JSON.stringify(user));
+    } catch (_) {}
+    try {
+      router.replace("/(tabs)");
+    } catch (_) {
+      try { router.push("/(tabs)"); } catch (_) {}
+    }
   };
 
+  const fullPhone = () => country.code + phone.replace(/\D/g, "");
+
   const onLogin = async () => {
-    if (!email.trim() || !password) {
-      Alert.alert("Erreur", "Remplis tous les champs");
+    setError("");
+    if (!phone.trim() || !password) {
+      setError("Remplis le numéro et le mot de passe");
       return;
     }
     setLoading(true);
     try {
-      const mail = email.includes("@")
-        ? email.trim().toLowerCase()
-        : email.replace(/\D/g, "") + "@boom.app";
-      const raw = await AsyncStorage.getItem("boom-users");
-      const users = raw ? JSON.parse(raw) : [];
+      const mail = fullPhone().replace(/\+/g, "") + "@boom.app";
+      let users = [];
+      try {
+        const raw = await AsyncStorage.getItem("boom-users");
+        users = raw ? JSON.parse(raw) : [];
+      } catch (_) { users = []; }
       const u = users.find(
         (x) =>
-          (x.email === mail || x.username === email.trim()) &&
+          (x.email === mail || x.phone === fullPhone() || x.username === phone.trim()) &&
           x.password === password
       );
       if (!u) {
-        Alert.alert("Connexion", "Identifiants incorrects. Inscris-toi d'abord.");
-        setLoading(false);
+        setError("Identifiants incorrects. Inscris-toi d'abord.");
         return;
       }
-      await AsyncStorage.setItem("boom-user", JSON.stringify(u));
-      await goApp();
-    } catch (e) {
-      Alert.alert("Erreur", "Connexion impossible");
+      await enter(u);
+    } catch (_) {
+      setError("Connexion impossible. Réessaie.");
     } finally {
       setLoading(false);
     }
   };
 
   const onRegister = async () => {
-    if (!email.trim() || !fullName.trim() || !username.trim() || !password) {
-      Alert.alert("Erreur", "Remplis tous les champs");
+    setError("");
+    if (!phone.trim() || !fullName.trim() || !username.trim() || !password) {
+      setError("Remplis tous les champs");
       return;
     }
     if (password.length < 6) {
-      Alert.alert("Erreur", "Mot de passe min. 6 caracteres");
+      setError("Mot de passe : minimum 6 caractères");
+      return;
+    }
+    if (phone.replace(/\D/g, "").length < 8) {
+      setError("Numéro de téléphone invalide");
       return;
     }
     setLoading(true);
     try {
-      const mail = email.includes("@")
-        ? email.trim().toLowerCase()
-        : email.replace(/\D/g, "") + "@boom.app";
-      const raw = await AsyncStorage.getItem("boom-users");
-      const users = raw ? JSON.parse(raw) : [];
-      if (users.some((u) => u.email === mail || u.username === username.trim())) {
-        Alert.alert("Compte", "Ce compte existe deja. Connecte-toi.");
-        setLoading(false);
+      const mail = fullPhone().replace(/\+/g, "") + "@boom.app";
+      let users = [];
+      try {
+        const raw = await AsyncStorage.getItem("boom-users");
+        users = raw ? JSON.parse(raw) : [];
+      } catch (_) { users = []; }
+      if (users.some((u) => u.email === mail || u.phone === fullPhone() || u.username === username.trim())) {
+        setError("Ce compte existe déjà. Connecte-toi.");
         return;
       }
       const u = {
         email: mail,
+        phone: fullPhone(),
         password,
         username: username.trim(),
         fullName: fullName.trim(),
+        countryCode: country.code,
       };
       users.push(u);
       await AsyncStorage.setItem("boom-users", JSON.stringify(users));
-      await AsyncStorage.setItem("boom-user", JSON.stringify(u));
-      await goApp();
-    } catch (e) {
-      Alert.alert("Erreur", "Inscription impossible");
+      await enter(u);
+    } catch (_) {
+      setError("Inscription impossible. Réessaie.");
     } finally {
       setLoading(false);
     }
@@ -119,29 +143,59 @@ export default function Index() {
     );
   }
 
-  if (goTabs) {
-    return <Redirect href="/(tabs)" />;
-  }
-
   return (
     <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.box} keyboardShouldPersistTaps="handled">
           <Text style={styles.logo}>BOOM</Text>
           <Text style={styles.sub}>
-            {mode === "login" ? "Connecte-toi pour continuer" : "Cree un compte"}
+            {mode === "login" ? "Connecte-toi pour continuer" : "Crée un compte"}
           </Text>
-          <TextInput
-            style={styles.input}
-            placeholder="E-mail ou telephone"
-            placeholderTextColor="#a3a3a3"
-            autoCapitalize="none"
-            value={email}
-            onChangeText={setEmail}
-          />
+
+          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
+          <View style={styles.phoneRow}>
+            <TouchableOpacity style={styles.codeBtn} onPress={() => setShowCodes(!showCodes)}>
+              <Text style={styles.codeText}>{country.flag} {country.code} ▾</Text>
+            </TouchableOpacity>
+            <TextInput
+              style={styles.phoneInput}
+              placeholder="Numéro de téléphone"
+              placeholderTextColor="#a3a3a3"
+              keyboardType="phone-pad"
+              value={phone}
+              onChangeText={(t) => { setPhone(t); setError(""); }}
+            />
+          </View>
+
+          {showCodes && (
+            <View style={styles.codeList}>
+              <TextInput
+                style={styles.searchCode}
+                placeholder="Rechercher pays ou code..."
+                placeholderTextColor="#a3a3a3"
+                value={searchCode}
+                onChangeText={setSearchCode}
+                autoCapitalize="none"
+              />
+              <ScrollView style={{ maxHeight: 200 }} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                {filteredCodes.map((c) => (
+                  <TouchableOpacity
+                    key={c.code + c.name}
+                    style={styles.codeItem}
+                    onPress={() => {
+                      setCountry(c);
+                      setShowCodes(false);
+                      setSearchCode("");
+                    }}
+                  >
+                    <Text style={styles.codeItemText}>{c.flag}  {c.code}  {c.name}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          )}
+
           {mode === "register" && (
             <>
               <TextInput
@@ -149,7 +203,7 @@ export default function Index() {
                 placeholder="Nom complet"
                 placeholderTextColor="#a3a3a3"
                 value={fullName}
-                onChangeText={setFullName}
+                onChangeText={(t) => { setFullName(t); setError(""); }}
               />
               <TextInput
                 style={styles.input}
@@ -157,18 +211,20 @@ export default function Index() {
                 placeholderTextColor="#a3a3a3"
                 autoCapitalize="none"
                 value={username}
-                onChangeText={setUsername}
+                onChangeText={(t) => { setUsername(t); setError(""); }}
               />
             </>
           )}
+
           <TextInput
             style={styles.input}
             placeholder="Mot de passe"
             placeholderTextColor="#a3a3a3"
             secureTextEntry
             value={password}
-            onChangeText={setPassword}
+            onChangeText={(t) => { setPassword(t); setError(""); }}
           />
+
           <TouchableOpacity
             style={styles.btn}
             onPress={mode === "login" ? onLogin : onRegister}
@@ -177,26 +233,19 @@ export default function Index() {
             {loading ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <Text style={styles.btnT}>
-                {mode === "login" ? "Se connecter" : "S'inscrire"}
-              </Text>
+              <Text style={styles.btnT}>{mode === "login" ? "Se connecter" : "S'inscrire"}</Text>
             )}
           </TouchableOpacity>
+
           <TouchableOpacity
-            onPress={() => setMode(mode === "login" ? "register" : "login")}
+            onPress={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}
             style={{ marginTop: 20 }}
           >
             <Text style={styles.link}>
               {mode === "login" ? (
-                <>
-                  Pas de compte ?{" "}
-                  <Text style={styles.linkOrange}>Inscris-toi</Text>
-                </>
+                <>Pas de compte ? <Text style={styles.orange}>Inscris-toi</Text></>
               ) : (
-                <>
-                  Tu as un compte ?{" "}
-                  <Text style={styles.linkOrange}>Connecte-toi</Text>
-                </>
+                <>Tu as un compte ? <Text style={styles.orange}>Connecte-toi</Text></>
               )}
             </Text>
           </TouchableOpacity>
@@ -208,43 +257,36 @@ export default function Index() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#0a0a0a" },
-  center: {
-    flex: 1,
-    backgroundColor: "#0a0a0a",
-    justifyContent: "center",
-    alignItems: "center",
+  center: { flex: 1, backgroundColor: "#0a0a0a", justifyContent: "center", alignItems: "center" },
+  box: { flexGrow: 1, justifyContent: "center", padding: 28, backgroundColor: "#0a0a0a" },
+  logo: { fontSize: 42, fontWeight: "900", color: "#ff6a00", textAlign: "center", marginBottom: 8 },
+  sub: { color: "#a3a3a3", textAlign: "center", marginBottom: 16 },
+  errorText: { color: "#ff3b30", textAlign: "center", marginBottom: 12, fontSize: 14, fontWeight: "600" },
+  phoneRow: { flexDirection: "row", marginBottom: 12, gap: 8 },
+  codeBtn: {
+    backgroundColor: "#141414", borderWidth: 1, borderColor: "#2a2a2a",
+    borderRadius: 10, paddingHorizontal: 12, justifyContent: "center", minWidth: 100,
   },
-  box: {
-    flexGrow: 1,
-    justifyContent: "center",
-    padding: 28,
-    backgroundColor: "#0a0a0a",
+  codeText: { color: "#fff", fontWeight: "600", fontSize: 14 },
+  phoneInput: {
+    flex: 1, backgroundColor: "#141414", borderWidth: 1, borderColor: "#2a2a2a",
+    borderRadius: 10, padding: 14, color: "#fff",
   },
-  logo: {
-    fontSize: 42,
-    fontWeight: "900",
-    color: "#ff6a00",
-    textAlign: "center",
-    marginBottom: 8,
+  codeList: {
+    backgroundColor: "#141414", borderRadius: 10, borderWidth: 1, borderColor: "#2a2a2a",
+    marginBottom: 12, overflow: "hidden",
   },
-  sub: { color: "#a3a3a3", textAlign: "center", marginBottom: 28 },
+  searchCode: {
+    borderBottomWidth: 1, borderBottomColor: "#2a2a2a", padding: 12, color: "#fff",
+  },
+  codeItem: { paddingVertical: 12, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: "#2a2a2a" },
+  codeItemText: { color: "#fff", fontSize: 14 },
   input: {
-    backgroundColor: "#141414",
-    borderWidth: 1,
-    borderColor: "#2a2a2a",
-    borderRadius: 10,
-    padding: 14,
-    color: "#ffffff",
-    marginBottom: 12,
+    backgroundColor: "#141414", borderWidth: 1, borderColor: "#2a2a2a",
+    borderRadius: 10, padding: 14, color: "#fff", marginBottom: 12,
   },
-  btn: {
-    backgroundColor: "#ff6a00",
-    borderRadius: 10,
-    padding: 14,
-    alignItems: "center",
-    marginTop: 6,
-  },
+  btn: { backgroundColor: "#ff6a00", borderRadius: 10, padding: 14, alignItems: "center", marginTop: 6 },
   btnT: { color: "#fff", fontWeight: "700", fontSize: 16 },
   link: { color: "#a3a3a3", textAlign: "center" },
-  linkOrange: { color: "#ff6a00", fontWeight: "700" },
+  orange: { color: "#ff6a00", fontWeight: "700" },
 });
