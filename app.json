@@ -2,11 +2,11 @@
   "expo": {
     "name": "BOOM",
     "slug": "boom",
-    "version": "2.1.0",
-"icon": "./IMG-20261222-WA4077.jpg",
+    "version": "3.1.0",
     "orientation": "portrait",
     "scheme": "boom",
     "userInterfaceStyle": "dark",
+    "icon": "./assets/icon.png",
     "splash": {
       "backgroundColor": "#0a0a0a"
     },
@@ -14,18 +14,20 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.boom.app",
       "infoPlist": {
-        "GADApplicationIdentifier": "ca-app-pub-7069167519132276~4228360207",
-        "SKAdNetworkItems": []
+        "GADApplicationIdentifier": "ca-app-pub-7069167519132276~4228360207"
       }
     },
     "android": {
       "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ff6a00"
       },
       "package": "com.boom.app",
       "permissions": [
         "INTERNET",
-        "ACCESS_NETWORK_STATE"
+        "ACCESS_NETWORK_STATE",
+        "CAMERA",
+        "RECORD_AUDIO"
       ]
     },
     "plugins": [
@@ -35,6 +37,20 @@
         {
           "androidAppId": "ca-app-pub-7069167519132276~4228360207",
           "iosAppId": "ca-app-pub-7069167519132276~4228360207"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "BOOM utilise la camera pour filmer.",
+          "microphonePermission": "BOOM utilise le micro pour les videos.",
+          "recordAudioAndroid": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "BOOM accede a tes photos pour publier."
         }
       ]
     ]
