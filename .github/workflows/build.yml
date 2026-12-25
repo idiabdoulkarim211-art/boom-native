@@ -47,6 +47,12 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
 
+      - name: Build release AAB
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease --no-daemon
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
@@ -54,4 +60,11 @@ jobs:
           path: |
             android/app/build/outputs/apk/release/*.apk
             android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: boom-aab
+          path: android/app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
