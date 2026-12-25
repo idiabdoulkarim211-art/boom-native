@@ -3,6 +3,7 @@
     "name": "BOOM",
     "slug": "boom",
     "version": "2.1.0",
+"icon": "./IMG-20261222-WA4077.jpg",
     "orientation": "portrait",
     "scheme": "boom",
     "userInterfaceStyle": "dark",
