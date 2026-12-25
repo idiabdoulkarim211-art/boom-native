@@ -1,7 +1,5 @@
-import { Tabs, router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
-import { TouchableOpacity } from "react-native";
-import { colors } from "../../src/theme/colors";
+import { Tabs } from "expo-router";
+import { Text } from "react-native";
 
 export default function TabsLayout() {
   return (
@@ -9,48 +7,49 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: colors.bg,
-          borderTopColor: colors.border,
-          height: 58,
+          backgroundColor: "#0a0a0a",
+          borderTopColor: "#2a2a2a",
+          height: 60,
           paddingBottom: 6,
         },
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.muted,
+        tabBarActiveTintColor: "#ff6a00",
+        tabBarInactiveTintColor: "#a3a3a3",
+        tabBarLabelStyle: { fontSize: 10, fontWeight: "600" },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
           title: "Accueil",
-          tabBarIcon: ({ color, size }) => <Ionicons name="home" size={size} color={color} />,
+          tabBarIcon: () => <Text style={{ fontSize: 20 }}>🏠</Text>,
         }}
       />
       <Tabs.Screen
         name="explore"
         options={{
           title: "Explorer",
-          tabBarIcon: ({ color, size }) => <Ionicons name="search" size={size} color={color} />,
+          tabBarIcon: () => <Text style={{ fontSize: 20 }}>🔍</Text>,
         }}
       />
       <Tabs.Screen
-        name="create"
+        name="sports"
         options={{
-          title: "Créer",
-          tabBarIcon: ({ color, size }) => <Ionicons name="add-circle" size={size + 4} color={colors.primary} />,
+          title: "Sports",
+          tabBarIcon: () => <Text style={{ fontSize: 20 }}>⚽</Text>,
         }}
       />
       <Tabs.Screen
         name="reels"
         options={{
           title: "Reels",
-          tabBarIcon: ({ color, size }) => <Ionicons name="film" size={size} color={color} />,
+          tabBarIcon: () => <Text style={{ fontSize: 20 }}>🎬</Text>,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
           title: "Profil",
-          tabBarIcon: ({ color, size }) => <Ionicons name="person" size={size} color={color} />,
+          tabBarIcon: () => <Text style={{ fontSize: 20 }}>👤</Text>,
         }}
       />
     </Tabs>
