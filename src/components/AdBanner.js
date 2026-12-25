@@ -1,72 +1,36 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
-import { loadAdMobModules, ADMOB } from "../services/admob";
+import { ADMOB, loadAdMobModules } from "../services/admob";
 
-/**
- * Banniere AdMob anti-crash :
- * - si le SDK n'est pas la → rien (pas de plantage)
- * - si chargement echoue → placeholder discret
- */
 export default function AdBanner() {
-  const [Comp, setComp] = useState(null);
+  const [Banner, setBanner] = useState(null);
   const [size, setSize] = useState(null);
-  const [failed, setFailed] = useState(false);
+  const [fail, setFail] = useState(false);
 
   useEffect(() => {
     try {
-      const ok = loadAdMobModules();
-      if (!ok) {
-        setFailed(true);
-        return;
-      }
+      if (!loadAdMobModules()) { setFail(true); return; }
       const ads = require("react-native-google-mobile-ads");
-      setComp(() => ads.BannerAd);
+      setBanner(() => ads.BannerAd);
       setSize(ads.BannerAdSize?.ANCHORED_ADAPTIVE_BANNER || ads.BannerAdSize?.BANNER);
-    } catch (_) {
-      setFailed(true);
-    }
+    } catch (_) { setFail(true); }
   }, []);
 
-  if (failed || !Comp || !size) {
-    return (
-      <View style={styles.fallback}>
-        <Text style={styles.fallbackT}>Publicite</Text>
-      </View>
-    );
+  if (fail || !Banner || !size) {
+    return <View style={styles.fb}><Text style={styles.fbt}>Publicite BOOM</Text></View>;
   }
-
   try {
     return (
       <View style={styles.wrap}>
-        <Comp
-          unitId={ADMOB.banner}
-          size={size}
-          requestOptions={{ requestNonPersonalizedAdsOnly: true }}
-          onAdFailedToLoad={() => setFailed(true)}
-        />
+        <Banner unitId={ADMOB.banner} size={size} requestOptions={{ requestNonPersonalizedAdsOnly: true }} onAdFailedToLoad={() => setFail(true)} />
       </View>
     );
   } catch (_) {
-    return (
-      <View style={styles.fallback}>
-        <Text style={styles.fallbackT}>Publicite</Text>
-      </View>
-    );
+    return <View style={styles.fb}><Text style={styles.fbt}>Publicite BOOM</Text></View>;
   }
 }
-
 const styles = StyleSheet.create({
-  wrap: {
-    alignItems: "center",
-    backgroundColor: "#0a0a0a",
-    paddingVertical: 6,
-    borderTopWidth: 1,
-    borderTopColor: "#2a2a2a",
-  },
-  fallback: {
-    alignItems: "center",
-    paddingVertical: 10,
-    backgroundColor: "#141414",
-  },
-  fallbackT: { color: "#666", fontSize: 11 },
+  wrap: { alignItems: "center", paddingVertical: 4, borderTopWidth: 1, borderTopColor: "#2a2a2a" },
+  fb: { alignItems: "center", padding: 8, backgroundColor: "#141414" },
+  fbt: { color: "#666", fontSize: 11 },
 });
