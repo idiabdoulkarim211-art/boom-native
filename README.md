@@ -1,39 +1,27 @@
-# BOOM — App native React Native (Expo)
+# BOOM v2 — organise anti-crash
 
-Clone Instagram complet côté structure : auth, feed, stories, reels, messages, notifications, création, profil, paramètres.
+## Principes anti-plantages
+- Login + inscription sur le MEME ecran (pas de navigation register)
+- Erreurs en texte rouge (pas de popup qui bloque)
+- Donnees locales de secours si Supabase tombe
+- try/catch partout sur AsyncStorage et navigation
+- ~200 indicatifs pays + recherche
 
-## Fonctionnalités
-
-- Connexion / Inscription (Supabase + local)
-- Feed + Stories (viewer)
-- Like, enregistrer, commentaires
-- Reels plein écran
-- Explorer (grille + recherche)
-- Messages (liste + chat)
-- Notifications (+ Suivre)
-- Créer une publication (galerie)
-- Profil (stats, grille)
-- Paramètres (privé, push, conditions, déconnexion)
-- Design noir + orange BOOM
-
-## Lancer
-
-```bash
-cd BOOM-native
-npm install
-npx expo start
+## Fichiers critiques
 ```
-
-Scan QR avec **Expo Go**.
-
-## APK
-
-```bash
-npm install -g eas-cli
-eas login
-eas build -p android --profile preview
+app/index.js              Auth stable
+app/(tabs)/index.js       Feed
+app/(tabs)/sports.js      Scores football
+app/(tabs)/profile.js     Profil + logout
+src/data/countries.js     Tous les codes pays
+src/lib/supabase.js       Serveur
+src/services/*            API
+supabase/schema.sql       BDD complete
 ```
 
 ## Supabase
+1. SQL Editor → coller schema.sql → Run
+2. Auth marche avec profiles auto (trigger)
 
-Config dans `src/lib/supabase.js` (déjà branché sur ton projet).
+## Build
+GitHub Actions → artifact boom-apk

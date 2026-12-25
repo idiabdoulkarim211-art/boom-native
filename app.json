@@ -2,23 +2,40 @@
   "expo": {
     "name": "BOOM",
     "slug": "boom",
-    "version": "2026.12.22.1.0",
+    "version": "2.1.0",
     "orientation": "portrait",
     "scheme": "boom",
     "userInterfaceStyle": "dark",
     "splash": {
       "backgroundColor": "#0a0a0a"
-    },"icon": "./IMG-20261222-WA4077.jpg",
+    },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.boom.app"
+      "bundleIdentifier": "com.boom.app",
+      "infoPlist": {
+        "GADApplicationIdentifier": "ca-app-pub-7069167519132276~4228360207",
+        "SKAdNetworkItems": []
+      }
     },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#ff6a00"
       },
-      "package": "com.boom.app"
+      "package": "com.boom.app",
+      "permissions": [
+        "INTERNET",
+        "ACCESS_NETWORK_STATE"
+      ]
     },
-    "plugins": ["expo-router"]
+    "plugins": [
+      "expo-router",
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-7069167519132276~4228360207",
+          "iosAppId": "ca-app-pub-7069167519132276~4228360207"
+        }
+      ]
+    ]
   }
 }
