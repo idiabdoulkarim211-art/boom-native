@@ -1,69 +1,62 @@
 import { supabase } from "../lib/supabase";
+import * as FileSystem from "expo-file-system";
 
-const FALLBACK = [
-  {
-    id: "p1",
-    username: "aya_nakamura",
-    avatar: "https://i.pravatar.cc/150?img=5",
-    image_url: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800",
-    caption: "Sunset vibes 🌅 #BOOM",
-    likes_count: 12840,
-    comments_count: 312,
-  },
-  {
-    id: "p2",
-    username: "damso_off",
-    avatar: "https://i.pravatar.cc/150?img=33",
-    image_url: "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=800",
-    caption: "Nouvelle session 🎙️",
-    likes_count: 45200,
-    comments_count: 890,
-  },
-  {
-    id: "p3",
-    username: "niska",
-    avatar: "https://i.pravatar.cc/150?img=15",
-    image_url: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=800",
-    caption: "Abidjan forever 🇨🇮",
-    likes_count: 22100,
-    comments_count: 440,
-  },
-];
+export async function uploadMedia(uri, userId, kind = "image") {
+  const ext = kind === "video" ? "mp4" : "jpg";
+  const path = `${userId}/${Date.now()}.${ext}`;
+  const contentType = kind === "video" ? "video/mp4" : "image/jpeg";
 
-export async function fetchFeed() {
+  // Read as base64 then upload
+  const base64 = await FileSystem.readAsStringAsync(uri, {
+    encoding: FileSystem.EncodingType.Base64,
+  });
+  const byteCharacters = atob(base64);
+  const byteNumbers = new Array(byteCharacters.length);
+  for (let i = 0; i < byteCharacters.length; i++) byteNumbers[i] = byteCharacters.charCodeAt(i);
+  const byteArray = new Uint8Array(byteNumbers);
+
+  const { error } = await supabase.storage.from("media").upload(path, byteArray, {
+    contentType,
+    upsert: true,
+  });
+  if (error) throw error;
+
+  const { data } = supabase.storage.from("media").getPublicUrl(path);
+  return data.publicUrl;
+}
+
+export async function createPost({ userId, mediaUrl, mediaType, caption }) {
+  const { data, error } = await supabase.from("posts").insert({
+    user_id: userId,
+    media_url: mediaUrl || mediaUrl,
+    // support both column names
+    image_url: mediaUrl,
+    media_type: mediaType || "image",
+    caption: caption || "",
+  }).select().single();
+  if (error) {
+    // fallback minimal insert
+    const { data: d2, error: e2 } = await supabase.from("posts").insert({
+      user_id: userId,
+      image_url: mediaUrl,
+      caption: caption || "",
+    }).select().single();
+    if (e2) throw e2;
+    return d2;
+  }
+  return data;
+}
+
+export async function fetchFeed(limit = 20) {
   try {
     const { data, error } = await supabase
       .from("posts")
-      .select("*, profiles(username, avatar_url)")
+      .select("*, profiles(username, avatar_url, full_name)")
       .order("created_at", { ascending: false })
-      .limit(30);
-    if (error || !data || data.length === 0) return FALLBACK;
-    return data.map((p) => ({
-      id: p.id,
-      username: p.profiles?.username || "user",
-      avatar: p.profiles?.avatar_url || "https://i.pravatar.cc/150",
-      image_url: p.image_url,
-      caption: p.caption,
-      likes_count: p.likes_count || 0,
-      comments_count: p.comments_count || 0,
-    }));
+      .limit(limit);
+    if (error) throw error;
+    return data || [];
   } catch (_) {
-    return FALLBACK;
+    return [];
   }
-}
-
-export async function toggleLike(postId, userId) {
-  if (!userId) return;
-  const { data: existing } = await supabase
-    .from("likes")
-    .select("id")
-    .eq("post_id", postId)
-    .eq("user_id", userId)
-    .maybeSingle();
-  if (existing) {
-    await supabase.from("likes").delete().eq("id", existing.id);
-    return false;
-  }
-  await supabase.from("likes").insert({ post_id: postId, user_id: userId });
-  return true;
 }
