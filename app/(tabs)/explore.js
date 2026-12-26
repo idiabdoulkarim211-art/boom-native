@@ -1,46 +1,38 @@
 import React from "react";
-import { View, Text, TextInput, FlatList, Image, StyleSheet, Dimensions } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Image, Dimensions, TouchableOpacity } from "react-native";
+import { router } from "expo-router";
 
-const size = Dimensions.get("window").width / 3 - 2;
+const { width } = Dimensions.get("window");
+const cell = (width - 6) / 3;
 const IMGS = [
+  "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=400",
+  "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=400",
+  "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=400",
+  "https://images.unsplash.com/photo-1506157786151-b8491531f063?w=400",
   "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400",
   "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=400",
-  "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=400",
-  "https://images.unsplash.com/photo-1472214103451-9374bd1c798e?w=400",
-  "https://images.unsplash.com/photo-1447752875215-b2761acb3c5d?w=400",
-  "https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=400",
-  "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=400",
-  "https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=400",
-  "https://images.unsplash.com/photo-1426604966848-d7adac402bff?w=400",
 ];
 
 export default function Explore() {
   return (
     <View style={styles.root}>
-      <View style={styles.search}>
-        <TextInput
-          placeholder="Rechercher"
-          placeholderTextColor="#a3a3a3"
-          style={styles.input}
-        />
-      </View>
-      <FlatList
-        data={IMGS}
-        numColumns={3}
-        keyExtractor={(_, i) => String(i)}
-        renderItem={({ item }) => (
-          <Image source={{ uri: item }} style={styles.img} />
-        )}
-      />
+      <Text style={styles.logo}>⚡ BOOM</Text>
+      <TouchableOpacity onPress={() => router.push("/search")}>
+        <Text style={styles.search}>🔍 Rechercher sur Boom...</Text>
+      </TouchableOpacity>
+      <ScrollView contentContainerStyle={styles.grid}>
+        {IMGS.concat(IMGS).map((u, i) => (
+          <Image key={i} source={{ uri: u }} style={styles.cell} />
+        ))}
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#0a0a0a", paddingTop: 48 },
-  search: {
-    margin: 12, backgroundColor: "#1a1a1a", borderRadius: 12, paddingHorizontal: 14,
-  },
-  input: { color: "#fff", paddingVertical: 12, fontSize: 15 },
-  img: { width: size, height: size, margin: 1, backgroundColor: "#111" },
+  logo: { color: "#ff6a00", fontWeight: "900", fontSize: 20, paddingHorizontal: 14, marginBottom: 8 },
+  search: { marginHorizontal: 14, backgroundColor: "#141414", borderRadius: 10, padding: 12, color: "#fff", marginBottom: 10 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 2 },
+  cell: { width: cell, height: cell * 1.4, backgroundColor: "#111" },
 });

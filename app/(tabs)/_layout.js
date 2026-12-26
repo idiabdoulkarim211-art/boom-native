@@ -1,5 +1,13 @@
 import { Tabs } from "expo-router";
-import { Text } from "react-native";
+import { Text, View } from "react-native";
+
+function TabIcon({ emoji, focused, big }) {
+  return (
+    <View style={{ alignItems: "center", marginTop: big ? -8 : 0 }}>
+      <Text style={{ fontSize: big ? 28 : focused ? 22 : 20 }}>{emoji}</Text>
+    </View>
+  );
+}
 
 export default function TabsLayout() {
   return (
@@ -8,12 +16,13 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarStyle: {
           backgroundColor: "#0a0a0a",
-          borderTopColor: "#2a2a2a",
-          height: 60,
-          paddingBottom: 6,
+          borderTopColor: "#1a1a1a",
+          height: 62,
+          paddingBottom: 8,
+          paddingTop: 4,
         },
         tabBarActiveTintColor: "#ff6a00",
-        tabBarInactiveTintColor: "#a3a3a3",
+        tabBarInactiveTintColor: "#888",
         tabBarLabelStyle: { fontSize: 10, fontWeight: "600" },
       }}
     >
@@ -21,37 +30,40 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: "Accueil",
-          tabBarIcon: () => <Text style={{ fontSize: 20 }}>🏠</Text>,
+          tabBarIcon: ({ focused }) => <TabIcon emoji="🏠" focused={focused} />,
         }}
       />
       <Tabs.Screen
         name="explore"
         options={{
           title: "Explorer",
-          tabBarIcon: () => <Text style={{ fontSize: 20 }}>🔍</Text>,
+          tabBarIcon: ({ focused }) => <TabIcon emoji="🔍" focused={focused} />,
+        }}
+      />
+      <Tabs.Screen
+        name="create"
+        options={{
+          title: "Créer",
+          tabBarIcon: ({ focused }) => <TabIcon emoji="➕" focused={focused} big />,
         }}
       />
       <Tabs.Screen
         name="sports"
         options={{
-          title: "Sports",
-          tabBarIcon: () => <Text style={{ fontSize: 20 }}>⚽</Text>,
-        }}
-      />
-      <Tabs.Screen
-        name="reels"
-        options={{
-          title: "Reels",
-          tabBarIcon: () => <Text style={{ fontSize: 20 }}>🎬</Text>,
+          title: "Sport",
+          tabBarIcon: ({ focused }) => <TabIcon emoji="⚽" focused={focused} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
           title: "Profil",
-          tabBarIcon: () => <Text style={{ fontSize: 20 }}>👤</Text>,
+          tabBarIcon: ({ focused }) => <TabIcon emoji="👤" focused={focused} />,
         }}
       />
+      {/* Keep other screens but hide from tab bar */}
+      <Tabs.Screen name="chat" options={{ href: null }} />
+      <Tabs.Screen name="ai" options={{ href: null }} />
     </Tabs>
   );
 }

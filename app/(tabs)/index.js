@@ -1,178 +1,375 @@
-import React, { useState } from "react";
+import React, { useRef, useState, useCallback } from "react";
 import {
-  View, Text, Image, ScrollView, TouchableOpacity, StyleSheet,
-  Dimensions, RefreshControl, Linking, Alert,
+  View,
+  Text,
+  Image,
+  FlatList,
+  TouchableOpacity,
+  StyleSheet,
+  Dimensions,
+  StatusBar,
+  Platform,
 } from "react-native";
-import { injectAds } from "../../src/services/ads";
-import AdBanner from "../../src/components/AdBanner";
+import { router } from "expo-router";
 
-const { width } = Dimensions.get("window");
+const { width: W, height: H } = Dimensions.get("window");
+// hauteur utile (barre tabs ~62 + safe)
+const TAB_H = 62;
+const VIDEO_H = H - TAB_H;
 
-const STORIES = [
-  { id: "1", name: "Vous", uri: "https://i.pravatar.cc/150?img=12", own: true },
-  { id: "2", name: "aya", uri: "https://i.pravatar.cc/150?img=5" },
-  { id: "3", name: "damso", uri: "https://i.pravatar.cc/150?img=33" },
-  { id: "4", name: "niska", uri: "https://i.pravatar.cc/150?img=15" },
-  { id: "5", name: "gims", uri: "https://i.pravatar.cc/150?img=68" },
-];
-
-const POSTS = [
+const VIDEOS = [
   {
-    id: "p1",
-    user: "aya_nakamura",
+    id: "1",
+    uri: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=1080",
+    user: "lea.martin",
     avatar: "https://i.pravatar.cc/150?img=5",
-    image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800",
-    caption: "Sunset vibes 🌅 #BOOM",
-    likes: 12840,
+    desc: "Ce moment 🔥 soleil sur Paris",
+    tags: "#boom #paris #sunset",
+    music: "Midnight Drive — NOVA",
+    likes: "48,2 k",
+    comments: "1 204",
+    shares: "8 731",
+    live: false,
   },
   {
-    id: "p2",
-    user: "damso_off",
+    id: "2",
+    uri: "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=1080",
+    user: "hugo.rides",
     avatar: "https://i.pravatar.cc/150?img=33",
-    image: "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=800",
-    caption: "Nouvelle session 🎙️",
-    likes: 45200,
+    desc: "Session du soir 🛹 on ne lache rien",
+    tags: "#skate #boomnation",
+    music: "Son original — hugo.rides",
+    likes: "128 k",
+    comments: "3 421",
+    shares: "12,1 k",
+    live: false,
   },
   {
-    id: "p3",
-    user: "niska",
+    id: "3",
+    uri: "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=1080",
+    user: "maya.k",
+    avatar: "https://i.pravatar.cc/150?img=9",
+    desc: "Concert Live — Boom Session 2025",
+    tags: "#live #concert #boom",
+    music: "Afro Vibes — DJ Boom",
+    likes: "256 k",
+    comments: "8 902",
+    shares: "45,3 k",
+    live: true,
+  },
+  {
+    id: "4",
+    uri: "https://images.unsplash.com/photo-1506157786151-b8491531f063?w=1080",
+    user: "noah.d",
     avatar: "https://i.pravatar.cc/150?img=15",
-    image: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=800",
-    caption: "Abidjan forever 🇨🇮",
-    likes: 22100,
+    desc: "Energie pure ⚡ nouveau clip",
+    tags: "#music #boom #clip",
+    music: "Energy — Boom Beats",
+    likes: "89,4 k",
+    comments: "2 110",
+    shares: "6 540",
+    live: false,
   },
 ];
 
-export default function Home() {
-  const [liked, setLiked] = useState({});
-  const [refreshing, setRefreshing] = useState(false);
-  const [items, setItems] = useState(() => injectAds(POSTS, 2));
+function SideBtn({ children, label, onPress }) {
+  return (
+    <TouchableOpacity style={styles.sideBtn} onPress={onPress} activeOpacity={0.7}>
+      {children}
+      {label ? <Text style={styles.sideLabel}>{label}</Text> : null}
+    </TouchableOpacity>
+  );
+}
 
-  const onRefresh = () => {
-    setRefreshing(true);
-    setTimeout(() => {
-      setItems(injectAds(POSTS, 2));
-      setRefreshing(false);
-    }, 600);
-  };
+function VideoPage({ item, active }) {
+  const [liked, setLiked] = useState(false);
 
-  const openAd = async (ad) => {
-    try {
-      if (ad.link && ad.link.startsWith("http")) {
-        await Linking.openURL(ad.link);
-      } else {
-        Alert.alert(ad.sponsor || "Publicité", ad.caption || "");
-      }
-    } catch (_) {
-      Alert.alert("Publicité", ad.sponsor || "BOOM");
+  return (
+    <View style={styles.page}>
+      {/* Media fullscreen */}
+      <Image source={{ uri: item.uri }} style={styles.media} resizeMode="cover" />
+      <View style={styles.dim} />
+
+      {/* Top bar */}
+      <View style={styles.topBar}>
+        <Text style={styles.topLogo}>⚡BOOM</Text>
+        <View style={styles.topTabs}>
+          <TouchableOpacity onPress={() => router.push("/stories")}><Text style={styles.topMuted}>LIVE</Text></TouchableOpacity>
+          <Text style={styles.topActive}>Pour toi</Text>
+          <Text style={styles.topMuted}>Abonnements</Text>
+        </View>
+        <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
+          <TouchableOpacity onPress={() => router.push("/notifications")}>
+            <Text style={styles.search}>🔔</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => router.push("/(tabs)/explore")}>
+            <Text style={styles.search}>🔍</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* Right actions */}
+      <View style={styles.rightCol}>
+        <View style={styles.avatarWrap}>
+          <Image source={{ uri: item.avatar }} style={styles.avatar} />
+          <View style={styles.followPlus}>
+            <Text style={styles.plusT}>+</Text>
+          </View>
+        </View>
+
+        <SideBtn label={item.likes} onPress={() => setLiked(!liked)}>
+          <Text style={{ fontSize: 32 }}>{liked ? "❤️" : "🤍"}</Text>
+        </SideBtn>
+
+        <SideBtn label={item.comments} onPress={() => router.push("/social/comments")}>
+          <Text style={{ fontSize: 30 }}>💬</Text>
+        </SideBtn>
+
+        <SideBtn label={item.shares} onPress={() => router.push("/social/share")}>
+          <Text style={{ fontSize: 28 }}>↗️</Text>
+        </SideBtn>
+
+        <View style={styles.discWrap}>
+          <Image source={{ uri: item.avatar }} style={[styles.disc, active && styles.discSpin]} />
+        </View>
+      </View>
+
+      {/* Bottom left info */}
+      <View style={styles.bottomLeft}>
+        {item.live ? (
+          <View style={styles.liveBadge}>
+            <Text style={styles.liveT}>● LIVE</Text>
+          </View>
+        ) : null}
+        <Text style={styles.username}>@{item.user}</Text>
+        <Text style={styles.desc} numberOfLines={2}>
+          {item.desc}
+        </Text>
+        <Text style={styles.tags}>{item.tags}</Text>
+        <View style={styles.musicRow}>
+          <Text style={styles.musicIcon}>🎵</Text>
+          <Text style={styles.music} numberOfLines={1}>
+            {item.music}
+          </Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+export default function HomeFeed() {
+  const [index, setIndex] = useState(0);
+  const onViewableItemsChanged = useRef(({ viewableItems }) => {
+    if (viewableItems?.length > 0 && viewableItems[0].index != null) {
+      setIndex(viewableItems[0].index);
     }
-  };
+  }).current;
+  const viewConfig = useRef({ viewAreaCoveragePercentThreshold: 80 }).current;
+
+  const renderItem = useCallback(
+    ({ item, index: i }) => <VideoPage item={item} active={i === index} />,
+    [index]
+  );
 
   return (
     <View style={styles.root}>
-      <View style={styles.header}>
-        <Text style={styles.logo}>BOOM</Text>
-        <Text style={styles.hi}>♡   ✈</Text>
-      </View>
-
-      <ScrollView
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#ff6a00" />
-        }
-      >
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.stories}>
-          {STORIES.map((s) => (
-            <View key={s.id} style={styles.story}>
-              <View style={[styles.ring, s.own && styles.ringOwn]}>
-                <Image source={{ uri: s.uri }} style={styles.avatar} />
-              </View>
-              <Text style={styles.storyName} numberOfLines={1}>{s.name}</Text>
-            </View>
-          ))}
-        </ScrollView>
-
-        {items.map((item) => {
-          if (item.type === "ad") {
-            return (
-              <View key={item.id} style={styles.post}>
-                <View style={styles.postHead}>
-                  <Image source={{ uri: item.avatar }} style={styles.postAv} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.postUser}>{item.sponsor}</Text>
-                    <Text style={styles.sponsored}>Sponsorisé</Text>
-                  </View>
-                  <Text style={styles.adTag}>Pub</Text>
-                </View>
-                <Image source={{ uri: item.image }} style={styles.postImg} />
-                <Text style={styles.caption}>{item.caption}</Text>
-                <TouchableOpacity style={styles.cta} onPress={() => openAd(item)}>
-                  <Text style={styles.ctaText}>{item.cta || "En savoir plus"}</Text>
-                </TouchableOpacity>
-              </View>
-            );
-          }
-
-          return (
-            <View key={item.id} style={styles.post}>
-              <View style={styles.postHead}>
-                <Image source={{ uri: item.avatar }} style={styles.postAv} />
-                <Text style={styles.postUser}>{item.user}</Text>
-              </View>
-              <Image source={{ uri: item.image }} style={styles.postImg} />
-              <View style={styles.actions}>
-                <TouchableOpacity onPress={() => setLiked((x) => ({ ...x, [item.id]: !x[item.id] }))}>
-                  <Text style={{ fontSize: 24 }}>{liked[item.id] ? "❤️" : "🤍"}</Text>
-                </TouchableOpacity>
-                <Text style={{ fontSize: 22, marginLeft: 14 }}>💬</Text>
-                <Text style={{ fontSize: 22, marginLeft: 14 }}>📤</Text>
-              </View>
-              <Text style={styles.likes}>
-                {(item.likes + (liked[item.id] ? 1 : 0)).toLocaleString()} J'aime
-              </Text>
-              <Text style={styles.caption}>
-                <Text style={{ fontWeight: "700" }}>{item.user} </Text>
-                {item.caption}
-              </Text>
-            </View>
-          );
-        })}
-        <View style={{ height: 30 }} />
-      </ScrollView>
-      <AdBanner />
+      <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
+      <FlatList
+        data={VIDEOS}
+        keyExtractor={(v) => v.id}
+        renderItem={renderItem}
+        pagingEnabled
+        showsVerticalScrollIndicator={false}
+        snapToInterval={VIDEO_H}
+        snapToAlignment="start"
+        decelerationRate="fast"
+        disableIntervalMomentum
+        onViewableItemsChanged={onViewableItemsChanged}
+        viewabilityConfig={viewConfig}
+        getItemLayout={(_, i) => ({ length: VIDEO_H, offset: VIDEO_H * i, index: i })}
+        windowSize={3}
+        initialNumToRender={1}
+        maxToRenderPerBatch={2}
+        removeClippedSubviews
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#0a0a0a", paddingTop: 48 },
-  header: {
-    flexDirection: "row", justifyContent: "space-between", alignItems: "center",
-    paddingHorizontal: 14, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: "#2a2a2a",
+  root: {
+    flex: 1,
+    backgroundColor: "#000",
   },
-  logo: { color: "#ff6a00", fontSize: 28, fontWeight: "900" },
-  hi: { color: "#fff", fontSize: 18 },
-  stories: { paddingVertical: 12, paddingLeft: 10, borderBottomWidth: 1, borderBottomColor: "#2a2a2a" },
-  story: { alignItems: "center", marginRight: 14, width: 72 },
-  ring: { padding: 2, borderRadius: 40, borderWidth: 2, borderColor: "#ff6a00" },
-  ringOwn: { borderColor: "#444" },
-  avatar: { width: 60, height: 60, borderRadius: 30 },
-  storyName: { color: "#fff", fontSize: 11, marginTop: 4 },
-  post: { marginBottom: 16 },
-  postHead: { flexDirection: "row", alignItems: "center", padding: 10, gap: 10 },
-  postAv: { width: 32, height: 32, borderRadius: 16 },
-  postUser: { color: "#fff", fontWeight: "700", flex: 1 },
-  sponsored: { color: "#a3a3a3", fontSize: 11 },
-  adTag: {
-    color: "#ff6a00", fontSize: 11, fontWeight: "700",
-    borderWidth: 1, borderColor: "#ff6a00", borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2,
+  page: {
+    width: W,
+    height: VIDEO_H,
+    backgroundColor: "#000",
+    overflow: "hidden",
   },
-  postImg: { width: width, height: width, backgroundColor: "#111" },
-  actions: { flexDirection: "row", paddingHorizontal: 12, paddingTop: 10 },
-  likes: { color: "#fff", fontWeight: "700", paddingHorizontal: 12, marginTop: 6 },
-  caption: { color: "#fff", paddingHorizontal: 12, marginTop: 4 },
-  cta: {
-    marginHorizontal: 12, marginTop: 10, backgroundColor: "#ff6a00",
-    borderRadius: 8, paddingVertical: 10, alignItems: "center",
+  media: {
+    ...StyleSheet.absoluteFillObject,
+    width: W,
+    height: VIDEO_H,
   },
-  ctaText: { color: "#fff", fontWeight: "700" },
+  dim: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.15)",
+  },
+  topBar: {
+    position: "absolute",
+    top: Platform.OS === "ios" ? 52 : 36,
+    left: 0,
+    right: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    zIndex: 10,
+  },
+  topLogo: {
+    color: "#ff6a00",
+    fontWeight: "900",
+    fontSize: 14,
+    marginRight: 8,
+  },
+  topTabs: {
+    flex: 1,
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 16,
+  },
+  topActive: {
+    color: "#fff",
+    fontWeight: "800",
+    fontSize: 15,
+    borderBottomWidth: 2,
+    borderBottomColor: "#fff",
+    paddingBottom: 2,
+  },
+  topMuted: {
+    color: "rgba(255,255,255,0.55)",
+    fontWeight: "600",
+    fontSize: 15,
+  },
+  search: {
+    fontSize: 18,
+    marginLeft: 8,
+  },
+  rightCol: {
+    position: "absolute",
+    right: 10,
+    bottom: 100,
+    alignItems: "center",
+    zIndex: 10,
+    gap: 18,
+  },
+  avatarWrap: {
+    marginBottom: 4,
+  },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 2,
+    borderColor: "#fff",
+  },
+  followPlus: {
+    position: "absolute",
+    bottom: -6,
+    alignSelf: "center",
+    left: 14,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: "#ff6a00",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  plusT: {
+    color: "#fff",
+    fontWeight: "900",
+    fontSize: 14,
+    lineHeight: 16,
+  },
+  sideBtn: {
+    alignItems: "center",
+  },
+  sideLabel: {
+    color: "#fff",
+    fontSize: 12,
+    fontWeight: "700",
+    marginTop: 2,
+    textShadowColor: "rgba(0,0,0,0.8)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+  },
+  discWrap: {
+    marginTop: 6,
+  },
+  disc: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 8,
+    borderColor: "#1a1a1a",
+  },
+  discSpin: {
+    // rotation handled visually; real spin needs Animated — static ok for v1
+  },
+  bottomLeft: {
+    position: "absolute",
+    left: 12,
+    right: 80,
+    bottom: 24,
+    zIndex: 10,
+  },
+  liveBadge: {
+    alignSelf: "flex-start",
+    backgroundColor: "#ef4444",
+    borderRadius: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    marginBottom: 8,
+  },
+  liveT: {
+    color: "#fff",
+    fontWeight: "900",
+    fontSize: 11,
+  },
+  username: {
+    color: "#fff",
+    fontWeight: "800",
+    fontSize: 16,
+    marginBottom: 4,
+    textShadowColor: "rgba(0,0,0,0.7)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
+  },
+  desc: {
+    color: "#fff",
+    fontSize: 14,
+    marginBottom: 4,
+    textShadowColor: "rgba(0,0,0,0.7)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
+  },
+  tags: {
+    color: "#fff",
+    fontWeight: "700",
+    fontSize: 13,
+    marginBottom: 8,
+  },
+  musicRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  musicIcon: {
+    fontSize: 12,
+  },
+  music: {
+    color: "#fff",
+    fontSize: 12,
+    flex: 1,
+  },
 });
