@@ -35,11 +35,30 @@ jobs:
       - name: Prebuild Android
         run: npx expo prebuild --platform android --clean
 
-      - name: Force debug signing on release
+      - name: Download boom keystore
+        uses: dawidd6/action-download-artifact@v2
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          workflow: generate-keystore.yml
+          name: boom-keystore
+          path: ./keystore-artifact
+
+      - name: Use boom keystore for release
         run: |
-          if [ -f android/app/build.gradle ]; then
-            sed -i 's/signingConfig signingConfigs.release/signingConfig signingConfigs.debug/g' android/app/build.gradle || true
-          fi
+          cp keystore-artifact/boom.keystore android/app/debug.keystore
+          python3 - << 'PY'
+          import pathlib
+          p = pathlib.Path("android/app/build.gradle")
+          t = p.read_text()
+          t = t.replace("storePassword 'android'", "storePassword 'boomapp2026'")
+          t = t.replace('storePassword "android"', "storePassword 'boomapp2026'")
+          t = t.replace("keyAlias 'androiddebugkey'", "keyAlias 'boom'")
+          t = t.replace('keyAlias "androiddebugkey"', "keyAlias 'boom'")
+          t = t.replace("keyPassword 'android'", "keyPassword 'boomapp2026'")
+          t = t.replace('keyPassword "android"', "keyPassword 'boomapp2026'")
+          p.write_text(t)
+          print("boom signing patched")
+          PY
 
       - name: Build release APK (JS auto-bundled)
         working-directory: android
